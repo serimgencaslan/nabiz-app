@@ -16,7 +16,11 @@ GitHub Pages'i açmak için: Settings → Pages → Source: *Deploy from a branc
 
 ## Yapı
 - Oyun tek dosya: `app/src/main/assets/index.html` (web sürümü `docs/index.html` aynı dosyanın kopyası).
-- Android kabuğu: tam ekran WebView, internet izni yok (`MainActivity.java`), hedef Android 16 (API 36).
+- Android kabuğu: tam ekran WebView (`MainActivity.java`), hedef Android 16 (API 36).
+- Reklam: Google AdMob geçiş (interstitial) reklamı, **her 5 oyun sonunda bir** (iki reklam arası en az 90 sn). Sayaç uygulama kapansa da korunur. AB/İngiltere için Google UMP onay penceresi ve menüde "Privacy settings" düğmesi var.
+
+## AdMob kimlikleri
+`gradle.properties` içindeki `ADMOB_APP_ID` ve `ADMOB_INTERSTITIAL_ID` şu an Google'ın **test** kimlikleri. AdMob'da uygulama + Interstitial reklam birimi oluşturunca gerçek kimlikleri buraya yaz. Test APK'sı (debug) her zaman test reklamı gösterir; gerçek reklamlar sadece Play'e giden AAB'de çıkar. Kendi reklamlarına tıklama — AdMob hesabı kapatılabilir.
 
 ## Derleme
 `main`'e her gönderimde GitHub Actions:

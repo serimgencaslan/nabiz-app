@@ -39,6 +39,7 @@ canvas{display:block;position:fixed;inset:0;width:100vw;height:100vh}
   <p class="s" data-i="pw"></p>
   <div id="ms"></div>
   <p class="s" id="bst"></p>
+  <button id="prv" class="h" style="pointer-events:auto;margin-top:10px;background:none;border:1px solid rgba(255,255,255,.25);color:#cfd6e0;border-radius:18px;padding:8px 16px;font:13px system-ui,-apple-system,Segoe UI,Roboto,sans-serif"></button>
   <p class="t" id="tap" data-i="tap"></p>
 </div>
 <script>
@@ -61,7 +62,7 @@ const STR={
      gold:'GOLD RUSH',lost:'combo lost',record:'NEW BEST · ',scoreW:'Score ',toBest:n=>'  ·  '+n+' to beat your best!',
      stats:s=>`Longest combo ${s.maxCombo} · Close calls ${s.near} · Diamonds ${s.diamond} · Chains ${s.chain}`,
      ring:'NEW RING',lap:'PERFECT LAP +',broke:'SHIELD BROKEN',near:'CLOSE CALL',up:'▲ UP',down:'▼ DOWN',
-     swipe:'↕ swipe up / down: one ring',paused:'PAUSED',resume:'tap to continue'},
+     swipe:'↕ swipe up / down: one ring',paused:'PAUSED',resume:'tap to continue',privacy:'Privacy settings'},
  tr:{help:'Yukarı kaydır: bir halka dışarı · Aşağı kaydır: bir halka içeri<br>Işığı topla · Kırmızıdan kaç',
      pw:'<b style="color:#5ef2ff">Kalkan</b> · <b style="color:#c08bff">Yavaş zaman</b> · <b style="color:#ffd84a">Mıknatıs</b> · <b style="color:#ff6ad5">x2 Puan</b>',
      tap:'başlamak için dokun · sesi aç',again:'tekrar için dokun',loading:'müzik hazırlanıyor…',best:'En iyi: ',
@@ -73,7 +74,7 @@ const STR={
      gold:'ALTIN YAĞMURU',lost:'kombo kaçtı',record:'YENİ REKOR · ',scoreW:'Skor ',toBest:n=>'  ·  rekora '+n+' kaldı!',
      stats:s=>`En uzun kombo ${s.maxCombo} · Kıl payı ${s.near} · Elmas ${s.diamond} · Zincir ${s.chain}`,
      ring:'YENİ HALKA',lap:'KUSURSUZ TUR +',broke:'KALKAN KIRILDI',near:'KIL PAYI',up:'▲ YUKARI',down:'▼ AŞAĞI',
-     swipe:'↕ yukarı / aşağı kaydır: bir halka',paused:'DURAKLATILDI',resume:'devam için dokun'}
+     swipe:'↕ yukarı / aşağı kaydır: bir halka',paused:'DURAKLATILDI',resume:'devam için dokun',privacy:'Gizlilik ayarları'}
 }[LG];
 for(const el of document.querySelectorAll('[data-i]'))el.innerHTML=STR[el.dataset.i];
 $('snd').setAttribute('aria-label',STR.sndLabel);
@@ -374,6 +375,7 @@ function die(x,y){
     const st=$('sts');st.classList.remove('h');
     st.textContent=STR.stats(stats);
     showBest();renderMissions();$('tap').textContent=STR.again;
+    app('gameOver');showPrivacyBtn();   // Android: her 5 oyun sonunda bir reklam (sayımı uygulama yapar)
   },650);
 }
 const hue=()=>205+Math.sin(t*0.05)*18;   // sakin mavi-camgöbeği aralığında yavaş gezinir
@@ -407,6 +409,14 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='p
 function applyMute(){if(master)master.gain.value=muted?0:VOL;$('snd').textContent=muted?STR.mute:STR.snd;$('snd').style.opacity=muted?.5:1}
 $('snd').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();initAudio();muted=!muted;store.set('nabiz_mute',muted);applyMute()});
 applyMute();
+
+/* ---------- Android köprüsü (web sürümünde yok sayılır) ---------- */
+function app(fn){try{if(window.NabizApp&&NabizApp[fn])return NabizApp[fn]()}catch(e){}return false}
+function showPrivacyBtn(){const b=$('prv');if(app('privacyRequired')){b.textContent=STR.privacy;b.classList.remove('h')}else b.classList.add('h')}
+$('prv').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();app('privacyOptions')});
+window.nabizAdOpened=()=>{try{AC&&AC.suspend()}catch(e){}};
+window.nabizAdClosed=()=>{try{AC&&AC.resume()}catch(e){}};
+setTimeout(showPrivacyBtn,1500);setTimeout(showPrivacyBtn,5000);
 
 /* ---------- güncelleme ---------- */
 function update(dt){
