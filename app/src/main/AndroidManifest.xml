@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- İnternet izni yok: oyun tamamen çevrimdışı çalışır, hiçbir veri gönderilmez. -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <application
-        android:label="Nabız"
+        android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/NabizTheme"
+        android:allowBackup="true"
         android:hardwareAccelerated="true">
         <activity
             android:name=".MainActivity"

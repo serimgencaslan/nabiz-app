@@ -1,13 +1,12 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Nabız</title>
+<title>Nabiz</title>
 <meta name="claude:search" content="Nabız is a one-tap hypnotic arcade game for mobile. A glowing dot orbits neon rings (two, then three); the world spins so the dot stays on top, and dragging a finger up or down moves it between rings to collect light orbs, diamonds and power-ups while dodging mines, sliding, blinking and jumping walls. Every orb plays a note and the generative soundtrack adds layers as the combo grows, with daily missions. Similar to orbit-style hyper-casual games.">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@200;400;700&display=swap');
-html,body{margin:0;height:100%;background:#0a0d16;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;font-family:Outfit,system-ui,sans-serif;color:#fff}
+html,body{margin:0;height:100%;background:#0a0d16;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#fff}
 canvas{display:block;position:fixed;inset:0;width:100vw;height:100vh}
 #hud{position:fixed;left:0;right:0;top:0;padding-top:max(5vh,env(safe-area-inset-top));text-align:center;pointer-events:none}
 #sc{font-size:min(16vmin,96px);font-weight:200;line-height:1}
@@ -22,7 +21,7 @@ canvas{display:block;position:fixed;inset:0;width:100vw;height:100vh}
 #ms b{display:block;font-weight:700;opacity:.8;margin-bottom:4px}
 #ms div{display:flex;justify-content:space-between;gap:12px;padding:2px 0;opacity:.85}
 #ms .ok{color:#7dffb0;opacity:1}
-#snd{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:44px;height:44px;border-radius:22px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.3);color:#fff;font:700 12px Outfit,system-ui,sans-serif;z-index:5}
+#snd{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));min-width:44px;padding:0 12px;height:44px;border-radius:22px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.3);color:#fff;font:700 12px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;z-index:5}
 @keyframes bl{50%{opacity:.25}}
 .h{display:none!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
@@ -30,29 +29,61 @@ canvas{display:block;position:fixed;inset:0;width:100vw;height:100vh}
 </head>
 <body>
 <canvas id="c"></canvas>
-<button id="snd" aria-label="Sesi aç/kapat">SES</button>
+<button id="snd">SOUND</button>
 <div id="hud" class="h"><div id="sc">0</div><div id="cb"></div></div>
 <div id="mn">
   <div class="r h" id="res"></div>
   <div class="st h" id="sts"></div>
   <h1>NABIZ</h1>
-  <p class="s">Yukarı kaydır: bir halka dışarı · Aşağı kaydır: bir halka içeri<br>Işığı topla · Kırmızıdan kaç</p>
-  <p class="s"><b style="color:#5ef2ff">Kalkan</b> · <b style="color:#c08bff">Yavaş zaman</b> · <b style="color:#ffd84a">Mıknatıs</b> · <b style="color:#ff6ad5">x2 Puan</b></p>
+  <p class="s" data-i="help"></p>
+  <p class="s" data-i="pw"></p>
   <div id="ms"></div>
   <p class="s" id="bst"></p>
-  <p class="t" id="tap">başlamak için dokun · sesi aç</p>
+  <p class="t" id="tap" data-i="tap"></p>
 </div>
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
+
+// ---- dil: Türkçe telefonlarda Türkçe, diğer her yerde İngilizce ----
+const LG=((navigator.languages&&navigator.languages[0])||navigator.language||'en').toLowerCase().startsWith('tr')?'tr':'en';
+document.documentElement.lang=LG;
+const STR={
+ en:{help:'Swipe up: one ring out · Swipe down: one ring in<br>Collect the light · Dodge the red',
+     pw:'<b style="color:#5ef2ff">Shield</b> · <b style="color:#c08bff">Slow-mo</b> · <b style="color:#ffd84a">Magnet</b> · <b style="color:#ff6ad5">x2 Score</b>',
+     tap:'tap to start · sound on',again:'tap to play again',loading:'preparing music…',best:'Best: ',
+     snd:'SOUND',mute:'MUTED',sndLabel:'Toggle sound',
+     lv:['','RHYTHM','FLOW','TRANCE','HYPNOSIS'],shield:'SHIELD',slow:'SLOW-MO',magnet:'MAGNET',x2:'x2 SCORE',
+     news:{mine:'NEW: MINE',risk:'NEW: DIAMOND',slalom:'NEW: SLALOM',slide:'NEW: SLIDING WALL',blink:'NEW: BLINKING WALL',swap:'NEW: JUMPING WALL'},
+     m:{score:'Score {n} in one run',near:'{n} close calls in one run',maxCombo:'Reach a {n} combo',gold:'Trigger a Gold Rush',diamond:'{n} diamonds in one run',chain:'{n} chains in one run',lap:'{n} perfect laps'},
+     missions:'Daily missions',done:'MISSION DONE +10',combo:'COMBO ',x2hud:'  ·  x2 SCORE',diamondP:'DIAMOND +',chainP:'CHAIN +',
+     gold:'GOLD RUSH',lost:'combo lost',record:'NEW BEST · ',scoreW:'Score ',toBest:n=>'  ·  '+n+' to beat your best!',
+     stats:s=>`Longest combo ${s.maxCombo} · Close calls ${s.near} · Diamonds ${s.diamond} · Chains ${s.chain}`,
+     ring:'NEW RING',lap:'PERFECT LAP +',broke:'SHIELD BROKEN',near:'CLOSE CALL',up:'▲ UP',down:'▼ DOWN',
+     swipe:'↕ swipe up / down: one ring',paused:'PAUSED',resume:'tap to continue'},
+ tr:{help:'Yukarı kaydır: bir halka dışarı · Aşağı kaydır: bir halka içeri<br>Işığı topla · Kırmızıdan kaç',
+     pw:'<b style="color:#5ef2ff">Kalkan</b> · <b style="color:#c08bff">Yavaş zaman</b> · <b style="color:#ffd84a">Mıknatıs</b> · <b style="color:#ff6ad5">x2 Puan</b>',
+     tap:'başlamak için dokun · sesi aç',again:'tekrar için dokun',loading:'müzik hazırlanıyor…',best:'En iyi: ',
+     snd:'SES',mute:'SESSİZ',sndLabel:'Sesi aç/kapat',
+     lv:['','RİTİM','AKIŞ','TRANS','HİPNOZ'],shield:'KALKAN',slow:'YAVAŞ ZAMAN',magnet:'MIKNATIS',x2:'x2 PUAN',
+     news:{mine:'YENİ: MAYIN',risk:'YENİ: ELMAS',slalom:'YENİ: SLALOM',slide:'YENİ: KAYAN DUVAR',blink:'YENİ: YANIP SÖNEN',swap:'YENİ: ZIPLAYAN DUVAR'},
+     m:{score:'Tek oyunda {n} puan',near:'Tek oyunda {n} kıl payı',maxCombo:'{n} kombo yap',gold:'Altın yağmuruna gir',diamond:'Tek oyunda {n} elmas',chain:'Tek oyunda {n} zincir',lap:'{n} kusursuz tur'},
+     missions:'Günün görevleri',done:'GÖREV TAMAM +10',combo:'KOMBO ',x2hud:'  ·  x2 PUAN',diamondP:'ELMAS +',chainP:'ZİNCİR +',
+     gold:'ALTIN YAĞMURU',lost:'kombo kaçtı',record:'YENİ REKOR · ',scoreW:'Skor ',toBest:n=>'  ·  rekora '+n+' kaldı!',
+     stats:s=>`En uzun kombo ${s.maxCombo} · Kıl payı ${s.near} · Elmas ${s.diamond} · Zincir ${s.chain}`,
+     ring:'YENİ HALKA',lap:'KUSURSUZ TUR +',broke:'KALKAN KIRILDI',near:'KIL PAYI',up:'▲ YUKARI',down:'▼ AŞAĞI',
+     swipe:'↕ yukarı / aşağı kaydır: bir halka',paused:'DURAKLATILDI',resume:'devam için dokun'}
+}[LG];
+for(const el of document.querySelectorAll('[data-i]'))el.innerHTML=STR[el.dataset.i];
+$('snd').setAttribute('aria-label',STR.sndLabel);
 let W,H,cx,cy,R;
 function resize(){const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0);cx=W/2;cy=H*0.56;R=Math.min(W*0.46,H*0.36);ctx.fillStyle='#0a0d16';ctx.fillRect(0,0,W,H);}
 addEventListener('resize',resize);resize();
 let NR=2,nrFade=1;const rr=i=>R*(0.45+i*0.275);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let best=store.get('nabiz_best',0);
-const showBest=()=>{$('bst').textContent=best?('En iyi: '+best):''};showBest();
+const showBest=()=>{$('bst').textContent=best?(STR.best+best):''};showBest();
 
 /* ---------- SES MOTORU (müzik önceden üretilir, döngüyle çalar) ---------- */
 let AC,master,filt,sfxBus,dly,stems=null,stemG={},stemV={},t0=0,ready=false,rendering=null,lastBeat=-1;
@@ -147,7 +178,7 @@ function prepare(){
   if(!rendering)rendering=(async()=>{try{stems=await Promise.all([renderStem(2,bPad),renderStem(1,bKick),renderStem(2,bArp),renderStem(2,bGroove)])}catch(e){stems=null}})();
   return rendering;
 }
-document.getElementById('tap').textContent='müzik hazırlanıyor…';setTimeout(()=>prepare().then(()=>{if(state==='menu')document.getElementById('tap').textContent='başlamak için dokun · sesi aç'}),50);
+document.getElementById('tap').textContent=STR.loading;setTimeout(()=>prepare().then(()=>{if(state==='menu')document.getElementById('tap').textContent=STR.tap}),50);
 
 function initAudio(){
   if(AC){AC.resume();return}
@@ -201,19 +232,19 @@ let state='menu',paused=false,a=-Math.PI/2,ring=0,rad=0,tapSide=0,tapT=-9,score=
 let prog=0,rushes=0,hint=null,spinA=0,shield=false,slowT=0,magT=0,goldT=0,xT=0,nextGold=25,invT=0,lastPow=0,ts=1;
 let chainId=0,chains={},lapStart=0,lapClean=true,lapOrbs=0,nearStreak=0,lastNear=-9,stats={};
 let muted=store.get('nabiz_mute',false),seen=store.get('nabiz_seen',{});
-const NAMES=['','RİTİM','AKIŞ','TRANS','HİPNOZ'];
-const PW={s:[188,'KALKAN'],z:[270,'YAVAŞ ZAMAN'],m:[50,'MIKNATIS'],x:[318,'x2 PUAN']};
-const NEWS={mine:'YENİ: MAYIN',risk:'YENİ: ELMAS',slalom:'YENİ: SLALOM',slide:'YENİ: KAYAN DUVAR',blink:'YENİ: YANIP SÖNEN',swap:'YENİ: ZIPLAYAN DUVAR'};
+const NAMES=STR.lv;
+const PW={s:[188,STR.shield],z:[270,STR.slow],m:[50,STR.magnet],x:[318,STR.x2]};
+const NEWS=STR.news;
 
 /* günlük görevler */
 const MPOOL=[
-  ['score','Tek oyunda {n} puan',[60,100,150]],
-  ['near','Tek oyunda {n} kıl payı',[3,5]],
-  ['maxCombo','{n} kombo yap',[20,30,40]],
-  ['gold','Altın yağmuruna gir',[1]],
-  ['diamond','Tek oyunda {n} elmas',[2,3]],
-  ['chain','Tek oyunda {n} zincir',[3,5]],
-  ['lap','{n} kusursuz tur',[1,2]],
+  ['score',STR.m.score,[60,100,150]],
+  ['near',STR.m.near,[3,5]],
+  ['maxCombo',STR.m.maxCombo,[20,30,40]],
+  ['gold',STR.m.gold,[1]],
+  ['diamond',STR.m.diamond,[2,3]],
+  ['chain',STR.m.chain,[3,5]],
+  ['lap',STR.m.lap,[1,2]],
 ];
 const today=(()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()})();
 let seed=[...today].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);
@@ -221,11 +252,11 @@ const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
 const missions=[];{const pool=MPOOL.slice();for(let i=0;i<3;i++){const [k,txt,ns]=pool.splice(rnd()*pool.length|0,1)[0];const n=ns[rnd()*ns.length|0];missions.push({k,n,txt:txt.replace('{n}',n)})}}
 let mdone=store.get('nabiz_m_'+today,[false,false,false]);
 function renderMissions(){
-  $('ms').innerHTML='<b>Günün görevleri</b>'+missions.map((m,i)=>{const v=Math.min(m.n,stats[m.k]||0);return `<div class="${mdone[i]?'ok':''}"><span>${mdone[i]?'✓ ':''}${m.txt}</span><span>${mdone[i]?'':(state==='dead'?v+'/'+m.n:'')}</span></div>`}).join('');
+  $('ms').innerHTML='<b>'+STR.missions+'</b>'+missions.map((m,i)=>{const v=Math.min(m.n,stats[m.k]||0);return `<div class="${mdone[i]?'ok':''}"><span>${mdone[i]?'✓ ':''}${m.txt}</span><span>${mdone[i]?'':(state==='dead'?v+'/'+m.n:'')}</span></div>`}).join('');
 }
 renderMissions();
 function checkMissions(){
-  missions.forEach((m,i)=>{if(!mdone[i]&&(stats[m.k]||0)>=m.n){mdone[i]=true;store.set('nabiz_m_'+today,mdone);gain(10);pop(cx,cy-R*0.25,'GÖREV TAMAM +10',140,20);sfxPower()}});
+  missions.forEach((m,i)=>{if(!mdone[i]&&(stats[m.k]||0)>=m.n){mdone[i]=true;store.set('nabiz_m_'+today,mdone);gain(10);pop(cx,cy-R*0.25,STR.done,140,20);sfxPower()}});
 }
 
 function start(){
@@ -235,7 +266,7 @@ function start(){
   stats={score:0,near:0,maxCombo:0,gold:0,diamond:0,chain:0,lap:0};
   $('mn').classList.add('h');$('hud').classList.remove('h');$('res').classList.add('h');$('sts').classList.add('h');hud();filtUp();
 }
-function hud(){$('sc').textContent=score;const m=Math.min(4,1+Math.floor(combo/5));$('cb').textContent=(combo>=3?('KOMBO '+combo+(m>1?'  ·  x'+m:'')):'')+(xT>0?'  ·  x2 PUAN':'')}
+function hud(){$('sc').textContent=score;const m=Math.min(4,1+Math.floor(combo/5));$('cb').textContent=(combo>=3?(STR.combo+combo+(m>1?'  ·  x'+m:'')):'')+(xT>0?STR.x2hud:'')}
 function gain(n){n*=xT>0?2:1;score+=n;stats.score=score;return n}
 const diff=()=>Math.min(1,prog/100);
 
@@ -317,12 +348,12 @@ function collect(e,x,y){
   const m=Math.min(4,1+Math.floor(combo/5))*(e.gold?2:1)*(e.big?5:1);
   const oh=e.big?318:e.gold?40:35;
   const got=gain(m);sfxCollect(combo);buzz(e.big?25:8);
-  burst(x,y,oh,e.big?34:e.gold?22:14,e.big?300:220);pop(x,y-18,(e.big?'ELMAS +':'+')+got,oh,e.big?26:22);
+  burst(x,y,oh,e.big?34:e.gold?22:14,e.big?300:220);pop(x,y-18,(e.big?STR.diamondP:'+')+got,oh,e.big?26:22);
   if(e.big){stats.diamond++;sfxNear()}
-  if(e.chain&&chains[e.chain]){const c=chains[e.chain];c.got++;if(c.got===c.n){const b=gain(3);stats.chain++;pop(x,y-44,'ZİNCİR +'+b,190,18);delete chains[e.chain]}}
+  if(e.chain&&chains[e.chain]){const c=chains[e.chain];c.got++;if(c.got===c.n){const b=gain(3);stats.chain++;pop(x,y-44,STR.chainP+b,190,18);delete chains[e.chain]}}
   const L=level();if(goldT<=0&&L>0&&[3,8,15,25].includes(combo))banner={txt:NAMES[L],life:1};
   if(score>=nextGold&&goldT<=0){
-    goldT=6;nextGold=1e9;stats.gold++;banner={txt:'ALTIN YAĞMURU',life:1.2,hue:42};sfxPower();
+    goldT=6;nextGold=1e9;stats.gold++;banner={txt:STR.gold,life:1.2,hue:42};sfxPower();
     for(const w of ents)if(w.k==='w'&&w.ang-a>1.2){w.k='o';w.gold=1}
   }
   checkMissions();hud();
@@ -330,7 +361,7 @@ function collect(e,x,y){
 function miss(e){
   if(e.chain)delete chains[e.chain];
   lapClean=false;nearStreak=0;
-  if(combo>=3)pop(cx,cy,'kombo kaçtı',0,18);combo=0;sfxMiss();hud();
+  if(combo>=3)pop(cx,cy,STR.lost,0,18);combo=0;sfxMiss();hud();
 }
 function die(x,y){
   state='dead';deadAt=t;shake=7;buzz(90);sfxDie();burst(x,y,345,60,380);
@@ -339,10 +370,10 @@ function die(x,y){
     $('hud').classList.add('h');$('mn').classList.remove('h');
     const res=$('res');res.classList.remove('h');
     const gap=best-score;
-    res.textContent=nb&&score>0?('YENİ REKOR · '+score):('Skor '+score+(gap>0&&gap<=10?'  ·  rekora '+gap+' kaldı!':''));
+    res.textContent=nb&&score>0?(STR.record+score):(STR.scoreW+score+(gap>0&&gap<=10?STR.toBest(gap):''));
     const st=$('sts');st.classList.remove('h');
-    st.textContent=`En uzun kombo ${stats.maxCombo} · Kıl payı ${stats.near} · Elmas ${stats.diamond} · Zincir ${stats.chain}`;
-    showBest();renderMissions();$('tap').textContent='tekrar için dokun';
+    st.textContent=STR.stats(stats);
+    showBest();renderMissions();$('tap').textContent=STR.again;
   },650);
 }
 const hue=()=>205+Math.sin(t*0.05)*18;   // sakin mavi-camgöbeği aralığında yavaş gezinir
@@ -373,7 +404,7 @@ const endDrag=e=>{if(drag&&e.pointerId===drag.id)drag=null};
 addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
 addEventListener('keydown',e=>{const c=e.code;if(c==='ArrowUp'||c==='KeyW')press(e,1);else if(c==='ArrowDown'||c==='KeyS')press(e,-1);else if(c==='Space')press(e,ring>=NR-1?-1:1)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){paused=true;if(AC)AC.suspend()}});
-function applyMute(){if(master)master.gain.value=muted?0:VOL;$('snd').textContent=muted?'SESSİZ':'SES';$('snd').style.opacity=muted?.5:1}
+function applyMute(){if(master)master.gain.value=muted?0:VOL;$('snd').textContent=muted?STR.mute:STR.snd;$('snd').style.opacity=muted?.5:1}
 $('snd').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();initAudio();muted=!muted;store.set('nabiz_mute',muted);applyMute()});
 applyMute();
 
@@ -391,10 +422,10 @@ function update(dt){
     speed=(0.8+diff()*0.8)*ts;
     a+=speed*dt;
     rad+=(ring-rad)*Math.min(1,dt*18);
-    if(NR<3&&prog>=20&&goldT<=0){NR=3;nrFade=0;banner={txt:'YENİ HALKA',life:1.4,hue:170};sfxPower()}
+    if(NR<3&&prog>=20&&goldT<=0){NR=3;nrFade=0;banner={txt:STR.ring,life:1.4,hue:170};sfxPower()}
     nrFade=Math.min(1,nrFade+dt);
     if(a-lapStart>=6.283){
-      if(lapClean&&lapOrbs>=4){const b=gain(5);stats.lap++;pop(cx,cy+R*0.2,'KUSURSUZ TUR +'+b,150,20);sfxNear();checkMissions()}
+      if(lapClean&&lapOrbs>=4){const b=gain(5);stats.lap++;pop(cx,cy+R*0.2,STR.lap+b,150,20);sfxNear();checkMissions()}
       lapStart=a;lapClean=true;lapOrbs=0;
     }
     if(t-lastNear>4)nearStreak=0;
@@ -415,11 +446,11 @@ function update(dt){
         const solid=!e.blink||e.on;
         const rd=Math.abs(rad-e.ring);
         if(solid&&rd<0.26&&Math.abs(d)<e.half+(e.mine?8:5)/er&&invT<=0){
-          if(shield){shield=false;invT=.6;shake=4;sfxShield();buzz(40);burst(ex,ey,188,40,300);pop(px,py-26,'KALKAN KIRILDI',188,18);ents.splice(i,1);continue}
+          if(shield){shield=false;invT=.6;shake=4;sfxShield();buzz(40);burst(ex,ey,188,40,300);pop(px,py-26,STR.broke,188,18);ents.splice(i,1);continue}
           die(px,py);return}
         if(solid&&rd>=0.26&&rd<0.6&&Math.abs(d)<e.half+0.04)e.near=true;
         if(d<-e.half-(e.amp||0)-0.4){
-          if(e.near){nearStreak++;lastNear=t;stats.near++;const b=gain(1+nearStreak);pop(px,py-24,'KIL PAYI'+(nearStreak>1?' x'+nearStreak:'')+' +'+b,50,20);sfxNear();checkMissions();hud()}
+          if(e.near){nearStreak++;lastNear=t;stats.near++;const b=gain(1+nearStreak);pop(px,py-24,STR.near+(nearStreak>1?' x'+nearStreak:'')+' +'+b,50,20);sfxNear();checkMissions();hud()}
           ents.splice(i,1)}
       }
     }
@@ -513,7 +544,7 @@ function draw(){
     if(state==='play'&&prog<4){
       const w=ents.find(e=>e.k==='w'&&e.ring===ring&&e.ang-a>0.15&&e.ang-a<1.3);
       if(w){const free=r=>r>=0&&r<NR&&!ents.some(o=>o.k==='w'&&o.ring===r&&Math.abs(o.ang-w.ang)<o.half+w.half+0.1);
-        const dir=free(ring+1)?1:free(ring-1)?-1:0;if(dir)hint={x:cx,y:cy-rr(rad)+(dir>0?-34:34),life:1,txt:dir>0?'▲ YUKARI':'▼ AŞAĞI'}}
+        const dir=free(ring+1)?1:free(ring-1)?-1:0;if(dir)hint={x:cx,y:cy-rr(rad)+(dir>0?-34:34),life:1,txt:dir>0?STR.up:STR.down}}
     }
   }
   ctx.restore();
@@ -521,16 +552,16 @@ function draw(){
   ctx.restore();
   ctx.globalCompositeOperation='source-over';
   ctx.textAlign='center';ctx.textBaseline='middle';
-  for(const p of pops){ctx.fillStyle=`hsla(${p.hue},48%,80%,${p.life})`;ctx.font=`700 ${p.size}px Outfit,system-ui,sans-serif`;ctx.fillText(p.txt,p.x,p.y)}
+  for(const p of pops){ctx.fillStyle=`hsla(${p.hue},48%,80%,${p.life})`;ctx.font=`700 ${p.size}px system-ui,-apple-system,Segoe UI,Roboto,sans-serif`;ctx.fillText(p.txt,p.x,p.y)}
   if(state==='play'&&!paused){
     const al=prog<10?1:Math.max(0,1-(prog-10)/10);
-    if(al>0){ctx.font='700 14px Outfit,system-ui,sans-serif';ctx.fillStyle=`rgba(255,255,255,${(drag?.45:.2)*al})`;ctx.fillText('↕ yukarı / aşağı kaydır: bir halka',cx,H-30)}
+    if(al>0){ctx.font='700 14px system-ui,-apple-system,Segoe UI,Roboto,sans-serif';ctx.fillStyle=`rgba(255,255,255,${(drag?.45:.2)*al})`;ctx.fillText(STR.swipe,cx,H-30)}
   }
-  if(hint&&state==='play'){ctx.fillStyle=`rgba(255,255,255,${hint.life*(0.65+Math.sin(t*5)*0.25)})`;ctx.font='700 20px Outfit,system-ui,sans-serif';ctx.fillText(hint.txt,hint.x,hint.y);hint.life-=1/30;if(hint.life<=0)hint=null}
+  if(hint&&state==='play'){ctx.fillStyle=`rgba(255,255,255,${hint.life*(0.65+Math.sin(t*5)*0.25)})`;ctx.font='700 20px system-ui,-apple-system,Segoe UI,Roboto,sans-serif';ctx.fillText(hint.txt,hint.x,hint.y);hint.life-=1/30;if(hint.life<=0)hint=null}
   if(banner&&state==='play'){
     ctx.fillStyle=banner.hue!=null?`hsla(${banner.hue},48%,75%,${Math.min(1,banner.life*1.5)*0.9})`:`rgba(225,232,240,${Math.min(1,banner.life*1.5)*0.6})`;
-    ctx.font=`200 ${Math.min(W*0.92/(banner.txt.length*0.62),72)}px Outfit,system-ui,sans-serif`;ctx.fillText(banner.txt,cx,cy+R*1.35>H-40?cy:cy+R*1.3)}
-  if(paused){ctx.fillStyle='rgba(5,3,13,.6)';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.font='200 34px Outfit,system-ui,sans-serif';ctx.fillText('DURAKLATILDI',cx,cy-10);ctx.font='400 16px Outfit,system-ui,sans-serif';ctx.fillText('devam için dokun',cx,cy+26)}
+    ctx.font=`200 ${Math.min(W*0.92/(banner.txt.length*0.62),72)}px system-ui,-apple-system,Segoe UI,Roboto,sans-serif`;ctx.fillText(banner.txt,cx,cy+R*1.35>H-40?cy:cy+R*1.3)}
+  if(paused){ctx.fillStyle='rgba(5,3,13,.6)';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.font='200 34px system-ui,-apple-system,Segoe UI,Roboto,sans-serif';ctx.fillText(STR.paused,cx,cy-10);ctx.font='400 16px system-ui,-apple-system,Segoe UI,Roboto,sans-serif';ctx.fillText(STR.resume,cx,cy+26)}
 }
 let last=performance.now();
 function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;update(dt);draw();requestAnimationFrame(loop)}

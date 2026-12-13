@@ -1,4 +1,4 @@
-name: APK derle
+name: Derle
 on:
   push:
     branches: [main]
@@ -13,15 +13,27 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '17' }
       - run: echo "sdk.dir=$ANDROID_HOME" > local.properties   # runner'da Android SDK hazır kurulu
-      - run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - name: Yükleme anahtarını hazırla (secret varsa)
+        env: { KS_B64: '${{ secrets.NABIZ_KEYSTORE_BASE64 }}' }
+        run: |
+          if [ -n "$KS_B64" ]; then echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"; echo "NABIZ_KEYSTORE_PATH=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"; fi
+      - name: APK (test) ve AAB (Play) derle
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          NABIZ_KEYSTORE_PASSWORD: ${{ secrets.NABIZ_KEYSTORE_PASSWORD }}
+          NABIZ_KEY_ALIAS: ${{ secrets.NABIZ_KEY_ALIAS }}
+          NABIZ_KEY_PASSWORD: ${{ secrets.NABIZ_KEY_PASSWORD }}
+        run: chmod +x gradlew && ./gradlew assembleDebug bundleRelease --no-daemon
       - run: cp app/build/outputs/apk/debug/app-debug.apk nabiz-test.apk
       - uses: actions/upload-artifact@v4
-        with: { name: nabiz-apk, path: nabiz-test.apk }
-      - name: Son APK'yı "test" sürümüne koy
+        with:
+          name: nabiz-play-aab
+          path: app/build/outputs/bundle/release/app-release.aab
+      - name: Test APK'sını "test" sürümüne koy
         uses: softprops/action-gh-release@v2
         with:
           tag_name: test
-          name: Nabız test APK
+          name: Nabiz test APK
           body: Her main güncellemesinde otomatik derlenen test (debug) APK'sı.
           prerelease: true
           files: nabiz-test.apk

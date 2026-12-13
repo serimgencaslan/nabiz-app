@@ -1,4 +1,4 @@
-package com.serim.nabiz;
+package com.semtechnology.nabiz;
 
 import android.app.Activity;
 import android.graphics.Color;
