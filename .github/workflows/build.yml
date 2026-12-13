@@ -24,7 +24,7 @@ jobs:
           NABIZ_KEY_ALIAS: ${{ secrets.NABIZ_KEY_ALIAS }}
           NABIZ_KEY_PASSWORD: ${{ secrets.NABIZ_KEY_PASSWORD }}
         run: chmod +x gradlew && ./gradlew assembleDebug bundleRelease --no-daemon
-      - run: cp app/build/outputs/apk/debug/app-debug.apk nabiz-test.apk
+      - run: cp app/build/outputs/apk/debug/app-debug.apk nabiz-test.apk && cp app/build/outputs/bundle/release/app-release.aab nabiz-release.aab
       - uses: actions/upload-artifact@v4
         with:
           name: nabiz-play-aab
@@ -34,6 +34,8 @@ jobs:
         with:
           tag_name: test
           name: Nabiz test APK
-          body: Her main güncellemesinde otomatik derlenen test (debug) APK'sı.
+          body: Her main güncellemesinde otomatik derlenen test (debug) APK'sı ve Play için AAB (secret'lar tanımlıysa imzalı).
           prerelease: true
-          files: nabiz-test.apk
+          files: |
+            nabiz-test.apk
+            nabiz-release.aab
